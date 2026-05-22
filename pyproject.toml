@@ -1,0 +1,17 @@
+[project]
+name = "redmeu"
+version = "0.1.0"
+description = "MCP server for Redmine REST API"
+requires-python = ">=3.10"
+license = {text = "GPL-3.0-only"}
+dependencies = [
+    "mcp>=1.0.0",
+    "httpx>=0.27.0",
+    "pydantic>=2.0.0",
+]
+
+[project.scripts]
+redmeu = "redmeu:main"
+
+[tool.ruff]
+line-length = 100
