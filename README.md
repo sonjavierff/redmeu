@@ -34,7 +34,7 @@ pipx install redmeu
 ### Desde fuente
 
 ```bash
-git clone https://github.com/tu-usuario/redmeu.git
+git clone https://github.com/sonjavierff/redmeu.git
 cd redmeu
 pip install -e .
 ```
