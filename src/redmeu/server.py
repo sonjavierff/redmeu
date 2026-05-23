@@ -207,6 +207,71 @@ TOOLS: list[Tool] = [
             },
         },
     ),
+    Tool(
+        name="list_wiki_pages",
+        description="List all wiki pages in a project",
+        inputSchema={
+            "type": "object",
+            "required": ["project_id"],
+            "properties": {
+                "project_id": {"type": ["integer", "string"], "description": "Project ID or identifier"}
+            },
+        },
+    ),
+    Tool(
+        name="get_wiki_page",
+        description="Get the content of a specific wiki page",
+        inputSchema={
+            "type": "object",
+            "required": ["project_id", "title"],
+            "properties": {
+                "project_id": {"type": ["integer", "string"], "description": "Project ID or identifier"},
+                "title": {"type": "string", "description": "Wiki page title"},
+                "include": {"type": "string", "description": "Comma-separated associations to include (e.g. attachments)"},
+                "version": {"type": "integer", "description": "Specific version number to retrieve"},
+            },
+        },
+    ),
+    Tool(
+        name="create_or_update_wiki_page",
+        description="Create or update a wiki page (creates if new, updates if exists)",
+        inputSchema={
+            "type": "object",
+            "required": ["project_id", "title", "text"],
+            "properties": {
+                "project_id": {"type": ["integer", "string"], "description": "Project ID or identifier"},
+                "title": {"type": "string", "description": "Wiki page title"},
+                "text": {"type": "string", "description": "Wiki page content in Textile format"},
+                "comments": {"type": "string", "description": "Edit comment"},
+                "version": {"type": "integer", "description": "Current version number (required for updates to prevent conflicts)"},
+            },
+        },
+    ),
+    Tool(
+        name="delete_wiki_page",
+        description="Delete a wiki page and its history",
+        inputSchema={
+            "type": "object",
+            "required": ["project_id", "title"],
+            "properties": {
+                "project_id": {"type": ["integer", "string"], "description": "Project ID or identifier"},
+                "title": {"type": "string", "description": "Wiki page title to delete"},
+            },
+        },
+    ),
+    Tool(
+        name="upload_file",
+        description="Upload a file to Redmine to obtain a token for attaching to wiki pages or issues",
+        inputSchema={
+            "type": "object",
+            "required": ["content", "filename"],
+            "properties": {
+                "content": {"type": "string", "description": "File content as base64-encoded string"},
+                "filename": {"type": "string", "description": "Filename for the uploaded file"},
+                "content_type": {"type": "string", "default": "application/octet-stream", "description": "MIME type of the file"},
+            },
+        },
+    ),
 ]
 
 
@@ -266,6 +331,33 @@ async def handle_call_tool(request: CallToolRequest) -> CallToolResult:
                 result = c.list_versions(args["project_id"])
             case "list_memberships":
                 result = c.list_memberships(args["project_id"])
+            case "list_wiki_pages":
+                result = c.list_wiki_pages(args["project_id"])
+            case "get_wiki_page":
+                result = c.get_wiki_page(
+                    args["project_id"],
+                    args["title"],
+                    args.get("include"),
+                    args.get("version"),
+                )
+            case "create_or_update_wiki_page":
+                data = {k: v for k, v in args.items() if k != "project_id" and k != "title"}
+                result = c.create_or_update_wiki_page(
+                    args["project_id"],
+                    args["title"],
+                    **data,
+                )
+            case "delete_wiki_page":
+                c.delete_wiki_page(args["project_id"], args["title"])
+                result = {"ok": True, "message": f"Wiki page '{args['title']}' deleted"}
+            case "upload_file":
+                import base64
+                content = base64.b64decode(args["content"])
+                result = c.upload_file(
+                    content,
+                    args["filename"],
+                    args.get("content_type", "application/octet-stream"),
+                )
             case _:
                 return CallToolResult(
                     content=[TextContent(type="text", text=f"Unknown tool: {name}")]

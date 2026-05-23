@@ -121,3 +121,55 @@ class RedmineClient:
     def list_memberships(self, project_id: int) -> list[dict[str, Any]]:
         data = self._get(f"/projects/{project_id}/memberships")
         return data.get("memberships", [])
+
+    def list_wiki_pages(self, project_id: int | str) -> list[dict[str, Any]]:
+        data = self._get(f"/projects/{project_id}/wiki/index")
+        return data.get("wiki_pages", [])
+
+    def get_wiki_page(
+        self,
+        project_id: int | str,
+        title: str,
+        include: str | None = None,
+        version: int | None = None,
+    ) -> dict[str, Any]:
+        path = f"/projects/{project_id}/wiki/{title}"
+        if version is not None:
+            path = f"{path}/{version}"
+        params = {}
+        if include:
+            params["include"] = include
+        return self._get(path, params)
+
+    def create_or_update_wiki_page(
+        self,
+        project_id: int | str,
+        title: str,
+        text: str,
+        comments: str | None = None,
+        version: int | None = None,
+        uploads: list[dict[str, Any]] | None = None,
+    ) -> dict[str, Any]:
+        data: dict[str, Any] = {"text": text}
+        if comments:
+            data["comments"] = comments
+        if version is not None:
+            data["version"] = version
+        if uploads:
+            data["uploads"] = uploads
+        return self._put(f"/projects/{project_id}/wiki/{title}", {"wiki_page": data})
+
+    def delete_wiki_page(self, project_id: int | str, title: str) -> None:
+        self._delete(f"/projects/{project_id}/wiki/{title}")
+
+    def upload_file(self, content: str, filename: str, content_type: str = "application/octet-stream") -> dict[str, Any]:
+        resp = self._client.post(
+            "/uploads.json",
+            content=content,
+            headers={
+                "X-Redmine-API-Key": self.api_key,
+                "Content-Type": content_type,
+            },
+        )
+        resp.raise_for_status()
+        return resp.json()
